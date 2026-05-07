@@ -1,0 +1,9 @@
+node_modules
+.env
+session_ubereats.json
+logs
+*.png
+debug_*.js
+test-*.js
+setup-login.js
+.git

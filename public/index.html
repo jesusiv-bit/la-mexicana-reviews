@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>La Mexicana — Panel de Reseñas</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red:     #c8102e;
+      --red-dk:  #a00d24;
+      --green:   #006847;
+      --ue:      #06c167;   /* UberEats green */
+      --ue-dk:   #049a52;
+      --didi:    #ff6c00;   /* DiDi orange */
+      --didi-dk: #d45800;
+      --white:   #ffffff;
+      --cream:   #fdf6ec;
+      --gray:    #f4f4f4;
+      --text:    #1a1a1a;
+      --muted:   #666;
+      --border:  #e0e0e0;
+      --shadow:  0 2px 12px rgba(0,0,0,.09);
+      --radius:  12px;
+    }
+
+    html { font-size: 15px; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--cream); color: var(--text); min-height: 100vh; }
+
+    /* ── Header ────────────────────────────────────────────────── */
+    header {
+      background: var(--white);
+      border-bottom: 3px solid var(--red);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      height: 72px;
+      position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,.07);
+    }
+
+    header img { height: 52px; width: 52px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border); }
+
+    .header-titles h1 { font-size: 1.15rem; font-weight: 700; color: var(--red); }
+    .header-titles p  { font-size: .75rem; color: var(--muted); margin-top: 1px; }
+
+    .header-right { margin-left: auto; display: flex; align-items: center; gap: .75rem; }
+
+    /* Platform pills in header */
+    .platform-pills { display: flex; gap: .4rem; }
+
+    .plat-chip {
+      display: flex; align-items: center; gap: .35rem;
+      padding: .25rem .7rem;
+      border-radius: 999px;
+      font-size: .72rem; font-weight: 700;
+      border: 1.5px solid transparent;
+    }
+
+    .plat-chip.ue   { background: #e8faf2; color: var(--ue-dk);   border-color: #a7e8c9; }
+    .plat-chip.didi { background: #fff3ea; color: var(--didi-dk); border-color: #ffc99e; }
+    .plat-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    /* Status pill */
+    .status-pill {
+      display: flex; align-items: center; gap: .45rem;
+      padding: .35rem .9rem; border-radius: 999px;
+      font-size: .78rem; font-weight: 600;
+      border: 1.5px solid transparent; transition: background .3s, color .3s;
+    }
+
+    .status-pill.idle    { background: #eafaf1; color: var(--green); border-color: #b7e4cb; }
+    .status-pill.running { background: #fff3e0; color: #b45309;      border-color: #fcd38d; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .status-pill.running .status-dot { animation: pulse 1.2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    #run-btn, #stop-btn {
+      border: none; padding: .45rem 1.1rem;
+      border-radius: 8px; font-size: .82rem; font-weight: 600;
+      cursor: pointer; transition: background .15s, transform .1s, opacity .15s;
+      display: flex; align-items: center; gap: .4rem;
+    }
+    #run-btn  { background: var(--red); color: var(--white); }
+    #stop-btn { background: #dc2626; color: var(--white); }
+
+    #run-btn:hover:not(:disabled)  { background: var(--red-dk); }
+    #run-btn:active:not(:disabled) { transform: scale(.97); }
+    #run-btn:disabled  { opacity: .4; cursor: not-allowed; }
+    #stop-btn:hover:not(:disabled) { background: #b91c1c; }
+    #stop-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    .dry-run-badge {
+      display: inline-flex; align-items: center; gap: .3rem;
+      padding: .25rem .7rem; border-radius: 999px;
+      font-size: .7rem; font-weight: 700;
+      background: #fef3c7; color: #92400e; border: 1.5px solid #fcd34d;
+    }
+
+    /* ── Main ───────────────────────────────────────────────────── */
+    main { max-width: 1140px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+    /* ── Platform tabs ──────────────────────────────────────────── */
+    .tabs {
+      display: flex; gap: .5rem;
+      margin-bottom: 1.5rem;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 0;
+    }
+
+    .tab {
+      display: flex; align-items: center; gap: .45rem;
+      padding: .55rem 1.1rem;
+      border-radius: 8px 8px 0 0;
+      font-size: .82rem; font-weight: 600;
+      cursor: pointer; border: none; background: transparent;
+      color: var(--muted); transition: all .15s;
+      margin-bottom: -2px;
+      border-bottom: 2px solid transparent;
+    }
+
+    .tab:hover { color: var(--text); background: var(--gray); }
+    .tab.active { color: var(--text); border-bottom-color: var(--red); background: var(--white); }
+    .tab.active.ue   { border-bottom-color: var(--ue); }
+    .tab.active.didi { border-bottom-color: var(--didi); }
+
+    .tab-icon { font-size: 1rem; }
+
+    /* ── Stat cards ─────────────────────────────────────────────── */
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; margin-bottom: 1.75rem; }
+
+    .card {
+      background: var(--white); border-radius: var(--radius);
+      padding: 1.2rem 1.4rem; box-shadow: var(--shadow);
+      border-top: 4px solid var(--red);
+    }
+
+    .card.green { border-top-color: var(--green); }
+    .card.ue    { border-top-color: var(--ue); }
+    .card.didi  { border-top-color: var(--didi); }
+
+    .card-label { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: .3rem; }
+    .card-value { font-size: 2rem; font-weight: 800; line-height: 1; }
+    .card-sub   { font-size: .72rem; color: var(--muted); margin-top: .3rem; }
+
+    /* ── Two col ────────────────────────────────────────────────── */
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.75rem; }
+    @media(max-width:700px){ .two-col{ grid-template-columns:1fr; } }
+
+    /* ── Panel ──────────────────────────────────────────────────── */
+    .panel { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+    .panel-header { padding: 1rem 1.4rem; border-bottom: 1px solid var(--border); font-size: .85rem; font-weight: 700; display: flex; align-items: center; gap: .5rem; }
+    .panel-header .icon { font-size: 1.1rem; }
+    .panel-body { padding: 1.2rem 1.4rem; }
+
+    /* ── Platform breakdown bar ─────────────────────────────────── */
+    .platform-bar-wrap { margin-bottom: 1.1rem; }
+
+    .platform-bar-labels { display: flex; justify-content: space-between; font-size: .75rem; color: var(--muted); margin-bottom: .3rem; }
+
+    .platform-bar-track { height: 12px; background: var(--gray); border-radius: 99px; overflow: hidden; display: flex; }
+
+    .platform-bar-ue   { background: var(--ue);   transition: width .6s ease; }
+    .platform-bar-didi { background: var(--didi); transition: width .6s ease; }
+
+    .platform-legend { display: flex; gap: 1.2rem; margin-top: .5rem; }
+    .legend-item { display: flex; align-items: center; gap: .35rem; font-size: .75rem; color: var(--muted); }
+    .legend-dot  { width: 10px; height: 10px; border-radius: 50%; }
+    .legend-dot.ue   { background: var(--ue); }
+    .legend-dot.didi { background: var(--didi); }
+
+    /* ── Rating bars ────────────────────────────────────────────── */
+    .rating-row { display: flex; align-items: center; gap: .75rem; margin-bottom: .6rem; }
+    .rating-label { font-size: .78rem; color: var(--muted); width: 28px; text-align: right; }
+    .bar-track { flex: 1; height: 10px; background: var(--gray); border-radius: 99px; overflow: hidden; }
+    .bar-fill  { height: 100%; border-radius: 99px; background: var(--red); transition: width .6s ease; }
+    .bar-fill.green { background: var(--green); }
+    .bar-count { font-size: .78rem; color: var(--muted); width: 28px; text-align: right; }
+
+    /* ── Location list ──────────────────────────────────────────── */
+    .loc-row { display: flex; justify-content: space-between; align-items: center; padding: .55rem 0; border-bottom: 1px solid var(--border); font-size: .82rem; }
+    .loc-row:last-child { border-bottom: none; }
+    .loc-counts { display: flex; gap: .4rem; }
+
+    .loc-badge {
+      font-size: .68rem; font-weight: 700; padding: .15rem .5rem;
+      border-radius: 999px; color: var(--white);
+    }
+    .loc-badge.ue   { background: var(--ue); }
+    .loc-badge.didi { background: var(--didi); }
+    .loc-badge.all  { background: var(--red); }
+
+    /* ── Bot info ───────────────────────────────────────────────── */
+    .bot-info-row { display: flex; justify-content: space-between; font-size: .82rem; padding: .45rem 0; border-bottom: 1px solid var(--border); }
+    .bot-info-row:last-child { border-bottom: none; }
+    .bot-info-key { color: var(--muted); }
+    .bot-info-val { font-weight: 600; }
+
+    /* ── Table ──────────────────────────────────────────────────── */
+    .table-panel { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+    .table-header { padding: 1rem 1.4rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+    .table-title { font-size: .85rem; font-weight: 700; display: flex; align-items: center; gap: .4rem; }
+    .table-wrap { overflow-x: auto; }
+
+    table { width: 100%; border-collapse: collapse; font-size: .8rem; }
+    thead th { background: var(--gray); padding: .65rem 1rem; text-align: left; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); white-space: nowrap; }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background .12s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #fafafa; }
+    td { padding: .7rem 1rem; vertical-align: top; }
+
+    .stars { color: #f59e0b; letter-spacing: -.05em; }
+    .stars.low { color: #ef4444; }
+
+    .review-text   { max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+    .response-text { max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .platform-tag {
+      display: inline-flex; align-items: center; gap: .3rem;
+      padding: .15rem .5rem; border-radius: 999px;
+      font-size: .68rem; font-weight: 700;
+      color: var(--white);
+    }
+
+    .platform-tag.ubereats { background: var(--ue); }
+    .platform-tag.didi     { background: var(--didi); }
+
+    .lang-tag { display: inline-block; padding: .1rem .4rem; border-radius: 4px; font-size: .65rem; font-weight: 700; text-transform: uppercase; background: var(--gray); color: var(--muted); }
+
+    /* ── Pagination ─────────────────────────────────────────────── */
+    .pagination { display: flex; justify-content: center; align-items: center; gap: .5rem; padding: 1rem; border-top: 1px solid var(--border); flex-wrap: wrap; }
+    .page-btn { background: var(--white); border: 1px solid var(--border); padding: .35rem .7rem; border-radius: 6px; cursor: pointer; font-size: .78rem; transition: background .12s; }
+    .page-btn:hover:not(:disabled) { background: var(--gray); }
+    .page-btn.active { background: var(--red); color: var(--white); border-color: var(--red); font-weight: 700; }
+    .page-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* ── Toast ──────────────────────────────────────────────────── */
+    #toast { position: fixed; bottom: 1.5rem; right: 1.5rem; background: var(--text); color: var(--white); padding: .7rem 1.2rem; border-radius: 8px; font-size: .82rem; opacity: 0; transform: translateY(8px); transition: opacity .25s, transform .25s; pointer-events: none; z-index: 999; max-width: 300px; }
+    #toast.show    { opacity: 1; transform: translateY(0); }
+    #toast.success { background: var(--green); }
+    #toast.error   { background: #c0392b; }
+
+    .empty { text-align: center; padding: 2.5rem 1rem; color: var(--muted); font-size: .85rem; }
+    .empty .icon { font-size: 2.2rem; margin-bottom: .5rem; }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────────────────────────── -->
+<header>
+  <img src="/logotaqmex-1746205750147.png" alt="Taquería La Mexicana" onerror="this.style.display='none'" />
+  <div class="header-titles">
+    <h1>Taquería La Mexicana</h1>
+    <p>Panel de Respuestas Automáticas</p>
+  </div>
+  <div class="header-right">
+    <div class="platform-pills">
+      <div class="plat-chip ue">  <div class="plat-dot"></div> UberEats</div>
+      <div class="plat-chip didi"><div class="plat-dot"></div> DiDi Food</div>
+    </div>
+    <div class="status-pill idle" id="status-pill">
+      <div class="status-dot"></div>
+      <span id="status-text">Inactivo</span>
+    </div>
+    <div id="dry-run-badge" class="dry-run-badge" style="display:none">⚠️ Modo prueba</div>
+    <button id="run-btn" onclick="runNow()">▶ Ejecutar</button>
+    <button id="stop-btn" onclick="stopNow()" disabled>⏹ Detener</button>
+  </div>
+</header>
+
+<!-- ── Main ────────────────────────────────────────────────────────────────── -->
+<main>
+
+  <!-- Platform tabs -->
+  <div class="tabs">
+    <button class="tab active" data-platform="all"      onclick="setTab(this)"><span class="tab-icon">📊</span> Todas</button>
+    <button class="tab ue"     data-platform="ubereats" onclick="setTab(this)"><span class="tab-icon">🟢</span> UberEats</button>
+    <button class="tab didi"   data-platform="didi"     onclick="setTab(this)"><span class="tab-icon">🟠</span> DiDi Food</button>
+  </div>
+
+  <!-- Stat cards -->
+  <div class="cards">
+    <div class="card">
+      <div class="card-label">Total respondidas</div>
+      <div class="card-value" id="stat-total">—</div>
+      <div class="card-sub">desde el inicio</div>
+    </div>
+    <div class="card green">
+      <div class="card-label">Hoy</div>
+      <div class="card-value" id="stat-today">—</div>
+      <div class="card-sub">últimas 24 h</div>
+    </div>
+    <div class="card ue">
+      <div class="card-label">UberEats</div>
+      <div class="card-value" id="stat-ue">—</div>
+      <div class="card-sub">total histórico</div>
+    </div>
+    <div class="card didi">
+      <div class="card-label">DiDi Food</div>
+      <div class="card-value" id="stat-didi">—</div>
+      <div class="card-sub">total histórico</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Ciclos ejecutados</div>
+      <div class="card-value" id="stat-cycles">—</div>
+      <div class="card-sub">en esta sesión</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Última ejecución</div>
+      <div class="card-value" style="font-size:1rem;padding-top:.5rem" id="stat-last">—</div>
+      <div class="card-sub" id="stat-next">próxima: —</div>
+    </div>
+  </div>
+
+  <!-- Charts row -->
+  <div class="two-col">
+
+    <!-- Left: platform breakdown + rating bars -->
+    <div style="display:flex;flex-direction:column;gap:1rem;">
+
+      <div class="panel">
+        <div class="panel-header"><span class="icon">📱</span> Plataformas</div>
+        <div class="panel-body">
+          <div class="platform-bar-wrap" id="platform-bar-wrap">
+            <div class="platform-bar-labels">
+              <span id="pb-ue-label">UberEats — 0</span>
+              <span id="pb-didi-label">DiDi Food — 0</span>
+            </div>
+            <div class="platform-bar-track">
+              <div class="platform-bar-ue"   id="pb-ue-bar"   style="width:50%"></div>
+              <div class="platform-bar-didi" id="pb-didi-bar" style="width:50%"></div>
+            </div>
+            <div class="platform-legend">
+              <div class="legend-item"><div class="legend-dot ue"></div>UberEats</div>
+              <div class="legend-item"><div class="legend-dot didi"></div>DiDi Food</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><span class="icon">⭐</span> Distribución de estrellas</div>
+        <div class="panel-body" id="rating-bars">
+          <div class="empty"><div class="icon">📊</div>Cargando…</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right: locations + bot status -->
+    <div style="display:flex;flex-direction:column;gap:1rem;">
+
+      <div class="panel">
+        <div class="panel-header"><span class="icon">📍</span> Sucursales</div>
+        <div class="panel-body" id="loc-list">
+          <div class="empty"><div class="icon">🏪</div>Cargando…</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><span class="icon">🤖</span> Estado del bot</div>
+        <div class="panel-body">
+          <div class="bot-info-row"><span class="bot-info-key">Estado</span>          <span class="bot-info-val" id="bot-state-val">—</span></div>
+          <div class="bot-info-row"><span class="bot-info-key">Último ciclo</span>    <span class="bot-info-val" id="bot-last-val">—</span></div>
+          <div class="bot-info-row"><span class="bot-info-key">Siguiente ciclo</span> <span class="bot-info-val" id="bot-next-val">—</span></div>
+          <div class="bot-info-row"><span class="bot-info-key">Respondidas (último ciclo)</span>
+            <span class="bot-info-val" id="bot-responded-val">—</span></div>
+          <div class="bot-info-row"><span class="bot-info-key">UberEats (último)</span>
+            <span class="bot-info-val" id="bot-ue-val">—</span></div>
+          <div class="bot-info-row"><span class="bot-info-key">DiDi Food (último)</span>
+            <span class="bot-info-val" id="bot-didi-val">—</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Responses table -->
+  <div class="table-panel">
+    <div class="table-header">
+      <div class="table-title">💬 Respuestas recientes</div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Plataforma</th>
+            <th>Cliente</th>
+            <th>Sucursal</th>
+            <th>⭐</th>
+            <th>Reseña</th>
+            <th>Respuesta enviada</th>
+            <th>Idioma</th>
+          </tr>
+        </thead>
+        <tbody id="responses-tbody">
+          <tr><td colspan="8" class="empty"><div class="icon">⏳</div>Cargando…</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination" id="pagination"></div>
+  </div>
+
+</main>
+
+<div id="toast"></div>
+
+<script>
+  let currentPage = 1;
+  let currentPlatform = 'all';
+  const PAGE_SIZE = 20;
+  let stopping = false;      // true while we sent stop but bot hasn't finished yet
+  let fastPollId = null;     // interval id for 2s polling after run/stop
+
+  // ── Helpers ───────────────────────────────────────────────────────────────
+  function fmt(iso) {
+    if (!iso) return '—';
+    return new Date(iso).toLocaleString('es-MX', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function stars(n) {
+    const f = Math.round(n || 0);
+    return `<span class="stars${f<=2?' low':''}">${'★'.repeat(f)}${'☆'.repeat(5-f)}</span>`;
+  }
+
+  function esc(s) {
+    return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function showToast(msg, type='') {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.className = 'show ' + type;
+    clearTimeout(t._t); t._t = setTimeout(() => { t.className = ''; }, 4000);
+  }
+
+  function platformTag(p) {
+    const label = p === 'didi' ? 'DiDi' : 'UberEats';
+    const icon  = p === 'didi' ? '🟠' : '🟢';
+    return `<span class="platform-tag ${p}">${icon} ${label}</span>`;
+  }
+
+  // Poll every 2s after run/stop until state settles, then stop fast polling
+  function startFastPoll() {
+    stopFastPoll();
+    fastPollId = setInterval(loadStats, 2000);
+    // Safety: stop after 5 minutes max
+    setTimeout(stopFastPoll, 300000);
+  }
+
+  function stopFastPoll() {
+    if (fastPollId) { clearInterval(fastPollId); fastPollId = null; }
+  }
+
+  // ── Sync buttons — single source of truth ────────────────────────────────
+  function syncButtons(isRunning) {
+    const runBtn  = document.getElementById('run-btn');
+    const stopBtn = document.getElementById('stop-btn');
+    const pill    = document.getElementById('status-pill');
+    const statusText = document.getElementById('status-text');
+
+    runBtn.disabled  = isRunning;
+    stopBtn.disabled = !isRunning;
+
+    if (isRunning && stopping) {
+      pill.className = 'status-pill running';
+      statusText.textContent = 'Deteniendo…';
+    } else if (isRunning) {
+      pill.className = 'status-pill running';
+      statusText.textContent = 'Ejecutando…';
+    } else {
+      pill.className = 'status-pill idle';
+      statusText.textContent = 'Inactivo';
+      stopping = false;
+      stopFastPoll(); // bot stopped — no need to keep fast polling
+    }
+  }
+
+  // ── Tab switching ─────────────────────────────────────────────────────────
+  function setTab(el) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    currentPlatform = el.dataset.platform;
+    currentPage = 1;
+    refresh();
+  }
+
+  // ── Load stats ────────────────────────────────────────────────────────────
+  async function loadStats() {
+    try {
+      const res = await fetch(`/api/stats?platform=${currentPlatform}`);
+      const d = await res.json();
+
+      document.getElementById('stat-total').textContent  = (d.total||0).toLocaleString('es-MX');
+      document.getElementById('stat-today').textContent  = (d.today||0).toLocaleString('es-MX');
+      document.getElementById('stat-ue').textContent     = (d.byPlatform?.ubereats||0).toLocaleString('es-MX');
+      document.getElementById('stat-didi').textContent   = (d.byPlatform?.didi||0).toLocaleString('es-MX');
+      document.getElementById('stat-cycles').textContent = d.bot.totalCycles;
+      document.getElementById('stat-last').textContent   = d.bot.lastRunAt ? fmt(d.bot.lastRunAt) : 'Nunca';
+      document.getElementById('stat-next').textContent   = d.bot.nextRunAt ? 'próxima: ' + fmt(d.bot.nextRunAt) : 'próxima: automática';
+
+      // DRY RUN badge — shown if server reports no real posts in last run
+      // We expose it via a custom header trick: just check for stopRequested absence
+      // Simple approach: always show until user disables DRY_RUN
+      const dryBadge = document.getElementById('dry-run-badge');
+      if (dryBadge) dryBadge.style.display = 'inline-flex';
+
+      // Sync buttons + status pill
+      syncButtons(d.bot.isRunning);
+
+      // Bot info panel
+      document.getElementById('bot-state-val').textContent     = d.bot.isRunning ? '⏳ En ejecución' : '✅ En espera';
+      document.getElementById('bot-last-val').textContent      = fmt(d.bot.lastRunAt);
+      document.getElementById('bot-next-val').textContent      = d.bot.nextRunAt ? fmt(d.bot.nextRunAt) : 'Automático';
+      document.getElementById('bot-responded-val').textContent = d.bot.lastRunStats ? `${d.bot.lastRunStats.responded} reseñas` : '—';
+      document.getElementById('bot-ue-val').textContent        = d.bot.lastRunStats?.byPlatform?.ubereats?.responded ?? '—';
+      document.getElementById('bot-didi-val').textContent      = d.bot.lastRunStats?.byPlatform?.didi?.responded ?? '—';
+
+      // Platform bar
+      const ueN   = d.byPlatform?.ubereats || 0;
+      const ddN   = d.byPlatform?.didi     || 0;
+      const total = ueN + ddN || 1;
+      const uePct = Math.round(ueN / total * 100);
+      document.getElementById('pb-ue-bar').style.width   = uePct + '%';
+      document.getElementById('pb-didi-bar').style.width = (100 - uePct) + '%';
+      document.getElementById('pb-ue-label').textContent   = `UberEats — ${ueN}`;
+      document.getElementById('pb-didi-label').textContent = `DiDi Food — ${ddN}`;
+
+      // Rating bars
+      const rc    = d.ratingCounts || {};
+      const rcMax = Math.max(...Object.values(rc)) || 1;
+      document.getElementById('rating-bars').innerHTML = [5,4,3,2,1].map(r => {
+        const count = rc[r] || 0;
+        const pct   = Math.round(count / rcMax * 100);
+        const cls   = r >= 4 ? 'bar-fill green' : 'bar-fill';
+        return `<div class="rating-row">
+          <div class="rating-label">${r}★</div>
+          <div class="bar-track"><div class="${cls}" style="width:${pct}%"></div></div>
+          <div class="bar-count">${count}</div>
+        </div>`;
+      }).join('');
+
+      // Locations
+      const locs = d.locationCounts || {};
+      const locKeys = Object.keys(locs);
+      document.getElementById('loc-list').innerHTML = locKeys.length === 0
+        ? '<div class="empty">Sin datos aún</div>'
+        : locKeys.map(name => {
+            const l = locs[name];
+            const tags = currentPlatform === 'all'
+              ? `<div class="loc-counts">
+                  ${l.ubereats ? `<span class="loc-badge ue">UE ${l.ubereats}</span>` : ''}
+                  ${l.didi     ? `<span class="loc-badge didi">DiDi ${l.didi}</span>` : ''}
+                 </div>`
+              : `<span class="loc-badge all">${l.total}</span>`;
+            return `<div class="loc-row"><span>${esc(name)}</span>${tags}</div>`;
+          }).join('');
+
+    } catch(e) { console.error('Stats error:', e); }
+  }
+
+  // ── Load responses table ──────────────────────────────────────────────────
+  async function loadResponses(page=1) {
+    currentPage = page;
+    try {
+      const res  = await fetch(`/api/responses?page=${page}&limit=${PAGE_SIZE}&platform=${currentPlatform}`);
+      const json = await res.json();
+      const rows = json.data || [];
+      const tbody = document.getElementById('responses-tbody');
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="empty"><div class="icon">📭</div>Sin respuestas registradas aún</td></tr>`;
+        document.getElementById('pagination').innerHTML = '';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td style="white-space:nowrap;color:var(--muted)">${fmt(r.responded_at)}</td>
+          <td>${platformTag(r.platform)}</td>
+          <td style="font-weight:600">${esc(r.reviewer_name)||'<span style="color:var(--muted)">Anónimo</span>'}</td>
+          <td style="white-space:nowrap">${esc(r.location_name)||'—'}</td>
+          <td>${stars(r.rating)}</td>
+          <td><div class="review-text"   title="${esc(r.review_text)}">${esc(r.review_text)||'—'}</div></td>
+          <td><div class="response-text" title="${esc(r.response_text)}">${esc(r.response_text)||'—'}</div></td>
+          <td><span class="lang-tag">${r.language||'es'}</span></td>
+        </tr>`).join('');
+
+      renderPagination(page, Math.ceil(json.total / PAGE_SIZE));
+    } catch(e) { console.error('Responses error:', e); }
+  }
+
+  function renderPagination(page, total) {
+    const el = document.getElementById('pagination');
+    if (total <= 1) { el.innerHTML = ''; return; }
+    let html = `<button class="page-btn" onclick="loadResponses(${page-1})" ${page===1?'disabled':''}>‹</button>`;
+    const start = Math.max(1,page-2), end = Math.min(total,page+2);
+    if (start > 1) html += `<button class="page-btn" onclick="loadResponses(1)">1</button>`;
+    if (start > 2) html += `<span style="padding:0 .3rem;color:var(--muted)">…</span>`;
+    for (let i=start;i<=end;i++) html += `<button class="page-btn${i===page?' active':''}" onclick="loadResponses(${i})">${i}</button>`;
+    if (end < total-1) html += `<span style="padding:0 .3rem;color:var(--muted)">…</span>`;
+    if (end < total)   html += `<button class="page-btn" onclick="loadResponses(${total})">${total}</button>`;
+    html += `<button class="page-btn" onclick="loadResponses(${page+1})" ${page===total?'disabled':''}>›</button>`;
+    el.innerHTML = html;
+  }
+
+  // ── Manual run ────────────────────────────────────────────────────────────
+  async function runNow() {
+    stopping = false;
+    syncButtons(true); // optimistic update
+    try {
+      const res  = await fetch('/api/run-now', { method: 'POST' });
+      const json = await res.json();
+      if (res.ok) {
+        showToast('✅ Ciclo iniciado — abriendo Chrome…', 'success');
+        startFastPoll();
+      } else {
+        showToast('⚠️ ' + (json.error || 'Error al iniciar'), 'error');
+        syncButtons(false); // revert
+      }
+    } catch {
+      showToast('Error de conexión', 'error');
+      syncButtons(false);
+    }
+  }
+
+  // ── Stop ──────────────────────────────────────────────────────────────────
+  async function stopNow() {
+    stopping = true;
+    syncButtons(true); // still running, just "Deteniendo…"
+    try {
+      const res = await fetch('/api/stop', { method: 'POST' });
+      if (res.ok) {
+        showToast('⏹ Detención solicitada — terminando reseña actual…', 'success');
+        startFastPoll(); // poll every 2s until isRunning becomes false
+      } else {
+        stopping = false;
+        showToast('⚠️ No había nada corriendo', 'error');
+        syncButtons(false);
+      }
+    } catch {
+      stopping = false;
+      showToast('Error de conexión', 'error');
+      loadStats();
+    }
+  }
+
+  // ── Auto-refresh ──────────────────────────────────────────────────────────
+  function refresh() { loadStats(); loadResponses(currentPage); }
+  refresh();
+  setInterval(refresh, 30000);
+</script>
+</body>
+</html>

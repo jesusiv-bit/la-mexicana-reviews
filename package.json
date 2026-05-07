@@ -1,0 +1,28 @@
+{
+  "name": "ubereats-review-responder",
+  "version": "1.0.0",
+  "description": "Automated UberEats review responder for La Mexicana restaurants",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js",
+    "test:generator": "node src/generator.js",
+    "test:db": "node src/database.js",
+    "test:scraper": "node src/scraper.js --dry-run"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.36.3",
+    "@supabase/supabase-js": "^2.48.1",
+    "dotenv": "^16.4.7",
+    "express": "^4.19.2",
+    "node-cron": "^3.0.3",
+    "puppeteer": "^22.15.0",
+    "puppeteer-extra": "^3.3.6",
+    "puppeteer-extra-plugin-stealth": "^2.11.2",
+    "winston": "^3.17.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

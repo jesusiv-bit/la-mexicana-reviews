@@ -1,0 +1,10 @@
+node_modules/
+.env
+session_ubereats.json
+logs/
+*.png
+debug_*.js
+debug-ubereats.js
+test-*.js
+setup-login.js
+.DS_Store

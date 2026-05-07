@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: la-mexicana-reviews
+    runtime: docker
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: UBEREATS_EMAIL
+        sync: false
+      - key: UBEREATS_PASSWORD
+        sync: false
+      - key: UBEREATS_OTP
+        sync: false
+      - key: DIDI_PHONE
+        sync: false
+      - key: DIDI_PASSWORD
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
+      - key: DRY_RUN
+        value: "false"
+      - key: PORT
+        value: "3000"
+      - key: DASHBOARD_PASSWORD
+        sync: false
